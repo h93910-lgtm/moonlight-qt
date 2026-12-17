@@ -28,31 +28,17 @@ jobs:
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
-      - name: Build and Package Moonlight x64
+      - name: Build Moonlight x64
         shell: cmd
         run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           set SIGNING_REQUIRED=0
           call scripts\build-arch.bat release
           if errorlevel 1 exit /b 1
-          call scripts\generate-bundle.bat release
-          if errorlevel 1 exit /b 1
-          dir /s /b build\
-
-      - name: Create Portable ZIP
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path release_out
-          $deployDir = Get-ChildItem -Path build -Directory -Filter "*deploy*" -Recurse | Select-Object -First 1
-          if ($deployDir) {
-            Compress-Archive -Path "$($deployDir.FullName)\*" -DestinationPath "release_out\Moonlight-6.1.0-Windows-x64-Portable.zip" -Force
-          }
-          Get-ChildItem -Path build -File -Include *.exe,*.msi -Recurse | Copy-Item -Destination "release_out\" -Force
-          Get-ChildItem -Path release_out
 
       - name: Upload Windows x64 Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Moonlight-6.1.0-Windows-x64
-          path: release_out\*
+          name: MoonlightPortable-x64-6.1.0
+          path: build\installer-x64-release\MoonlightPortable-x64-6.1.0.zip
           if-no-files-found: error
