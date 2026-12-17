@@ -43,8 +43,11 @@ class ImageOutputWorker;
  * it to connected clients at 10 FPS. This never blocks the render thread and
  * never queues up a backlog of frames.
  */
+class ImageOutputWorker;
+
 class ImageOutputManager : public QObject
 {
+    friend class ImageOutputWorker;
     Q_OBJECT
 
 public:
