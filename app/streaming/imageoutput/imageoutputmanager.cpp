@@ -5,6 +5,7 @@
 
 extern "C" {
 #include <libavutil/frame.h>
+#include <libavutil/pixdesc.h>
 }
 
 #include <QDebug>
@@ -170,9 +171,13 @@ void ImageOutputWorker::onCaptureTick()
         // Log the first failure (and then every 100th) so encoding problems
         // are visible without flooding the log.
         if (m_EncodeFailures == 0 || m_EncodeFailures % 100 == 0) {
+            const char* fmtName = av_get_pix_fmt_name((AVPixelFormat) m_GrabFrame->format);
             qWarning() << "ImageOutput: JPEG encoding failed for frame" << m_EncodeFailures
-                       << "(format" << m_GrabFrame->format << m_GrabFrame->width << "x"
-                       << m_GrabFrame->height << ")";
+                       << "(format" << m_GrabFrame->format
+                       << (fmtName ? fmtName : "?") << m_GrabFrame->width << "x"
+                       << m_GrabFrame->height
+                       << "hw_frames_ctx" << (m_GrabFrame->hw_frames_ctx ? "yes" : "no")
+                       << ")";
         }
         m_EncodeFailures++;
         return;
