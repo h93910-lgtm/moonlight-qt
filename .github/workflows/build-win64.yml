@@ -25,21 +25,36 @@ jobs:
           arch: 'win64_msvc2019_64'
           modules: 'qtwebsockets'
 
-      - name: Add MSBuild and 7-Zip to PATH
+      - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
-      - name: Build Moonlight x64
+      - name: Build and Package Moonlight x64
         shell: cmd
         run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          scripts\build-arch.bat release x64
-          scripts\generate-bundle.bat release x64
+          set BUILD_CONFIG=release
+          set ARCH=x64
+          set SIGNING_REQUIRED=0
+          call scripts\build-arch.bat
+          if errorlevel 1 exit /b 1
+          call scripts\generate-bundle.bat
+          if errorlevel 1 exit /b 1
+          dir /s /b build\
+
+      - name: Create Portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release_out
+          $deployDir = Get-ChildItem -Path build -Directory -Filter "*deploy*" -Recurse | Select-Object -First 1
+          if ($deployDir) {
+            Compress-Archive -Path "$($deployDir.FullName)\*" -DestinationPath "release_out\Moonlight-6.1.0-Windows-x64-Portable.zip" -Force
+          }
+          Get-ChildItem -Path build -File -Include *.exe,*.msi -Recurse | Copy-Item -Destination "release_out\" -Force
+          Get-ChildItem -Path release_out
 
       - name: Upload Windows x64 Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Moonlight-6.1.0-Windows-x64
-          path: |
-            build\installer-release\*
-            build\deploy-release\*
-          if-no-files-found: warn
+          path: release_out\*
+          if-no-files-found: error
