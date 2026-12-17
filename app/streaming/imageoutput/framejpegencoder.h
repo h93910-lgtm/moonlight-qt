@@ -10,6 +10,8 @@ struct AVPacket;
 struct SwsContext;
 }
 
+#include <libavutil/avutil.h>
+
 /*
  * Encodes decoded video frames (NV12/P010/etc.) to JPEG using FFmpeg's
  * swscale and mjpeg encoder. No new dependencies are introduced; both
@@ -37,5 +39,7 @@ private:
     SwsContext* m_SwsCtx;
     AVFrame* m_YuvFrame;
     AVPacket* m_Packet;
+    AVFrame* m_HwSwFrame; // system-memory copy of hardware-decoded frames
+    enum AVPixelFormat m_HwSwFormat;
     int m_Quality; // mjpeg quantizer, 2 (best) .. 31 (worst)
 };

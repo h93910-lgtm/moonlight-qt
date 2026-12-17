@@ -47,6 +47,7 @@ private:
     FrameJpegEncoder m_Encoder;
     AVFrame* m_GrabFrame;
     std::vector<uint8_t> m_JpegBuffer;
+    int m_EncodeFailures;
 };
 
 ImageOutputWorker::ImageOutputWorker(ImageOutputManager* manager, int port, bool allowLan,
@@ -58,6 +59,7 @@ ImageOutputWorker::ImageOutputWorker(ImageOutputManager* manager, int port, bool
     , m_Client(nullptr)
     , m_Timer(nullptr)
     , m_GrabFrame(nullptr)
+    , m_EncodeFailures(0)
 {
     m_Encoder.setBitrate(bitrateKbps);
     m_GrabFrame = av_frame_alloc();
@@ -165,8 +167,17 @@ void ImageOutputWorker::onCaptureTick()
 
     int size = m_Encoder.encode(m_GrabFrame, m_JpegBuffer);
     if (size < 0) {
+        // Log the first failure (and then every 100th) so encoding problems
+        // are visible without flooding the log.
+        if (m_EncodeFailures == 0 || m_EncodeFailures % 100 == 0) {
+            qWarning() << "ImageOutput: JPEG encoding failed for frame" << m_EncodeFailures
+                       << "(format" << m_GrabFrame->format << m_GrabFrame->width << "x"
+                       << m_GrabFrame->height << ")";
+        }
+        m_EncodeFailures++;
         return;
     }
+    m_EncodeFailures = 0;
 
     // Frame header: magic + version + format + width + height + data length.
     char header[IMAGE_OUTPUT_HEADER_SIZE];
