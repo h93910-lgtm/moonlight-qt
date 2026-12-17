@@ -49,6 +49,9 @@
 #define SER_CAPTURESYSKEYS "capturesyskeys"
 #define SER_KEEPAWAKE "keepawake"
 #define SER_LANGUAGE "language"
+#define SER_IMAGEOUTPUT "imageoutput"
+#define SER_IMAGEOUTPUTPORT "imageoutputport"
+#define SER_IMAGEOUTPUTLAN "imageoutputlan"
 
 #define CURRENT_DEFAULT_VER 2
 
@@ -146,6 +149,9 @@ void StreamingPreferences::reload()
     enableHdr = settings.value(SER_HDR, false).toBool();
     captureSysKeysMode = static_cast<CaptureSysKeysMode>(settings.value(SER_CAPTURESYSKEYS,
                                                          static_cast<int>(CaptureSysKeysMode::CSK_OFF)).toInt());
+    imageOutputEnabled = settings.value(SER_IMAGEOUTPUT, false).toBool();
+    imageOutputPort = settings.value(SER_IMAGEOUTPUTPORT, 11111).toInt();
+    imageOutputAllowLan = settings.value(SER_IMAGEOUTPUTLAN, true).toBool();
     audioConfig = static_cast<AudioConfig>(settings.value(SER_AUDIOCFG,
                                                   static_cast<int>(AudioConfig::AC_STEREO)).toInt());
     videoCodecConfig = static_cast<VideoCodecConfig>(settings.value(SER_VIDEOCFG,
@@ -342,6 +348,9 @@ void StreamingPreferences::save()
     settings.setValue(SER_REVERSESCROLL, reverseScrollDirection);
     settings.setValue(SER_SWAPFACEBUTTONS, swapFaceButtons);
     settings.setValue(SER_CAPTURESYSKEYS, captureSysKeysMode);
+    settings.setValue(SER_IMAGEOUTPUT, imageOutputEnabled);
+    settings.setValue(SER_IMAGEOUTPUTPORT, imageOutputPort);
+    settings.setValue(SER_IMAGEOUTPUTLAN, imageOutputAllowLan);
     settings.setValue(SER_KEEPAWAKE, keepAwake);
 }
 

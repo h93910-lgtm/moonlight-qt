@@ -958,6 +958,86 @@ Flickable {
         }
 
         GroupBox {
+            id: imageOutputSettingsGroupBox
+            width: (parent.width - (parent.leftPadding + parent.rightPadding))
+            padding: 12
+            title: "<font color=\"skyblue\">" + qsTr("Image Output Settings") + "</font>"
+            font.pointSize: 12
+
+            Column {
+                anchors.fill: parent
+                spacing: 5
+
+                CheckBox {
+                    id: imageOutputEnabledCheck
+                    width: parent.width
+                    text: qsTr("Enable image output while streaming")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.imageOutputEnabled
+                    onCheckedChanged: {
+                        StreamingPreferences.imageOutputEnabled = checked
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 5000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Sends decoded game frames as JPEG images over TCP at 10 FPS, without affecting streaming performance. Takes effect on the next stream session.")
+                }
+
+                CheckBox {
+                    id: imageOutputAllowLanCheck
+                    width: parent.width
+                    text: qsTr("Allow access from local network (0.0.0.0)")
+                    font.pointSize: 12
+                    enabled: imageOutputEnabledCheck.checked
+                    checked: StreamingPreferences.imageOutputAllowLan
+                    onCheckedChanged: {
+                        StreamingPreferences.imageOutputAllowLan = checked
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 5000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("When disabled, the image output server only accepts connections from this computer (127.0.0.1).")
+                }
+
+                Row {
+                    spacing: 10
+
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Listen port:")
+                        font.pointSize: 12
+                    }
+
+                    TextField {
+                        id: imageOutputPortField
+                        width: 100
+                        font.pointSize: 12
+                        validator: IntValidator { bottom: 1; top: 65535 }
+                        text: String(StreamingPreferences.imageOutputPort)
+                        onEditingFinished: {
+                            var value = parseInt(text)
+                            if (!isNaN(value) && value >= 1 && value <= 65535) {
+                                StreamingPreferences.imageOutputPort = value
+                                text = String(value)
+                            }
+                            else {
+                                text = String(StreamingPreferences.imageOutputPort)
+                            }
+                        }
+                    }
+                }
+
+                Label {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    font.pointSize: 10
+                    text: qsTr("Each frame is sent over TCP as a header (magic \"MLIF\", version, format, width, height, data length - all little endian) followed by JPEG data. JPEG quality follows the video bitrate setting. Example client: tools/image_output_client.py. Port and network changes take effect on the next stream session.")
+                }
+            }
+        }
+        GroupBox {
             id: uiSettingsGroupBox
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12

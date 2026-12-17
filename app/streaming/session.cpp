@@ -1,5 +1,6 @@
 #include "session.h"
 #include "settings/streamingpreferences.h"
+#include "streaming/imageoutput/imageoutputmanager.h"
 #include "streaming/streamutils.h"
 #include "backend/richpresencemanager.h"
 
@@ -1446,6 +1447,9 @@ void Session::toggleFullscreen()
     delete m_VideoDecoder;
     m_VideoDecoder = nullptr;
     SDL_AtomicUnlock(&m_DecoderLock);
+
+    // Stop the image output service (if running) and release its resources.
+    ImageOutputManager::get().stop();
 #endif
 
     // Actually enter/leave fullscreen
@@ -1768,6 +1772,14 @@ void Session::execInternal()
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         QThreadPool::globalInstance()->start(new DeferredSessionCleanupTask(this));
         return;
+    }
+
+    // Start the image output service if enabled in the preferences. It runs
+    // on its own thread and never blocks the streaming pipeline.
+    if (m_Preferences->imageOutputEnabled) {
+        ImageOutputManager::get().start(m_Preferences->imageOutputPort,
+                                        m_Preferences->imageOutputAllowLan,
+                                        m_Preferences->bitrateKbps);
     }
 
     int x, y, width, height;
@@ -2322,6 +2334,9 @@ DispatchDeferredCleanup:
     delete m_VideoDecoder;
     m_VideoDecoder = nullptr;
     SDL_AtomicUnlock(&m_DecoderLock);
+
+    // Stop the image output service (if running) and release its resources.
+    ImageOutputManager::get().stop();
 
     // Propagate state changes from the SDL window back to the Qt window
     //

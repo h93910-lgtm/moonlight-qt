@@ -139,6 +139,9 @@ public:
     Q_PROPERTY(bool swapFaceButtons MEMBER swapFaceButtons NOTIFY swapFaceButtonsChanged)
     Q_PROPERTY(bool keepAwake MEMBER keepAwake NOTIFY keepAwakeChanged)
     Q_PROPERTY(CaptureSysKeysMode captureSysKeysMode MEMBER captureSysKeysMode NOTIFY captureSysKeysModeChanged)
+    Q_PROPERTY(bool imageOutputEnabled MEMBER imageOutputEnabled NOTIFY imageOutputEnabledChanged)
+    Q_PROPERTY(int imageOutputPort MEMBER imageOutputPort NOTIFY imageOutputPortChanged)
+    Q_PROPERTY(bool imageOutputAllowLan MEMBER imageOutputAllowLan NOTIFY imageOutputAllowLanChanged)
     Q_PROPERTY(Language language MEMBER language NOTIFY languageChanged);
 
     Q_INVOKABLE bool retranslate();
@@ -180,6 +183,9 @@ public:
     UIDisplayMode uiDisplayMode;
     Language language;
     CaptureSysKeysMode captureSysKeysMode;
+    bool imageOutputEnabled;
+    int imageOutputPort;
+    bool imageOutputAllowLan;
 
 signals:
     void displayModeChanged();
@@ -213,6 +219,9 @@ signals:
     void reverseScrollDirectionChanged();
     void swapFaceButtonsChanged();
     void captureSysKeysModeChanged();
+    void imageOutputEnabledChanged();
+    void imageOutputPortChanged();
+    void imageOutputAllowLanChanged();
     void keepAwakeChanged();
     void languageChanged();
 

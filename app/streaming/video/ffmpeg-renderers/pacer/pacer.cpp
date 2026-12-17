@@ -1,4 +1,5 @@
 #include "pacer.h"
+#include "streaming/imageoutput/imageoutputmanager.h"
 #include "streaming/streamutils.h"
 
 #ifdef Q_OS_WIN32
@@ -339,6 +340,10 @@ void Pacer::renderFrame(AVFrame* frame)
     // Render it
     m_VsyncRenderer->renderFrame(frame);
     Uint32 afterRender = SDL_GetTicks();
+
+    // Hand the decoded frame to the image output service (no-op unless it is
+    // running; only takes a frame reference under a mutex).
+    ImageOutputManager::get().submitFrame(frame);
 
     m_VideoStats->totalRenderTime += afterRender - beforeRender;
     m_VideoStats->renderedFrames++;
