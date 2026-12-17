@@ -1,5 +1,6 @@
 #include "framejpegencoder.h"
 
+#include <QBuffer>
 #include <QByteArray>
 #include <QDebug>
 #include <QImage>
@@ -226,7 +227,9 @@ int FrameJpegEncoder::encode(const AVFrame* frame, std::vector<uint8_t>& outBuff
     QImage rgbImage(m_RgbFrame->data[0], m_RgbFrame->width, m_RgbFrame->height,
                     m_RgbFrame->linesize[0], QImage::Format_RGB888);
     QByteArray jpegData;
-    if (!rgbImage.save(&jpegData, "JPEG", jpegQuality)) {
+    QBuffer buffer(&jpegData);
+    buffer.open(QIODevice::WriteOnly);
+    if (!rgbImage.save(&buffer, "JPEG", jpegQuality)) {
         logFail("jpeg-save", AVERROR(EIO));
         return -1;
     }
