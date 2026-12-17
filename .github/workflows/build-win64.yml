@@ -1,0 +1,45 @@
+name: Build Windows x64 (6.1.0)
+
+on:
+  push:
+    branches:
+      - build-6.1.0
+  workflow_dispatch:
+
+jobs:
+  build-win64:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+          fetch-depth: 1
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.3'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2019_64'
+          modules: 'qtwebsockets'
+
+      - name: Add MSBuild and 7-Zip to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Moonlight x64
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          scripts\build-arch.bat release x64
+          scripts\generate-bundle.bat release x64
+
+      - name: Upload Windows x64 Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moonlight-6.1.0-Windows-x64
+          path: |
+            build\installer-release\*
+            build\deploy-release\*
+          if-no-files-found: warn
