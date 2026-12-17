@@ -206,7 +206,7 @@ SOURCES += \
     gui/sdlgamepadkeynavigation.cpp \
     streaming/video/overlaymanager.cpp \
     backend/systemproperties.cpp \
-    wm.cpp
+    wm.cpp \
     streaming/imageoutput/imageoutputmanager.cpp
     streaming/imageoutput/framejpegencoder.cpp
 
@@ -243,7 +243,7 @@ HEADERS += \
     settings/mappingmanager.h \
     gui/sdlgamepadkeynavigation.h \
     streaming/video/overlaymanager.h \
-    backend/systemproperties.h
+    backend/systemproperties.h \
     streaming/imageoutput/imageoutputmanager.h
     streaming/imageoutput/framejpegencoder.h
 
