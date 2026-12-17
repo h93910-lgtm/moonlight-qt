@@ -1,11 +1,12 @@
 #include "framejpegencoder.h"
 
+#include <QByteArray>
 #include <QDebug>
+#include <QImage>
 #include <cmath>
 #include <map>
 
 extern "C" {
-#include <libavcodec/avcodec.h>
 #include <libavutil/error.h>
 #include <libavutil/hwcontext.h>
 #include <libavutil/pixdesc.h>
@@ -38,10 +39,8 @@ const char* fmtName(int fmt)
 } // namespace
 
 FrameJpegEncoder::FrameJpegEncoder()
-    : m_CodecCtx(nullptr)
-    , m_SwsCtx(nullptr)
-    , m_YuvFrame(nullptr)
-    , m_Packet(nullptr)
+    : m_SwsCtx(nullptr)
+    , m_RgbFrame(nullptr)
     , m_HwSwFrame(nullptr)
     , m_HwSwFormat(AV_PIX_FMT_NONE)
     , m_Quality(5)
@@ -55,10 +54,11 @@ FrameJpegEncoder::~FrameJpegEncoder()
 
 void FrameJpegEncoder::setBitrate(int bitrateKbps)
 {
-    // Map the streaming bitrate to an mjpeg quantizer value:
-    // high bitrates (high quality sources) get low quantizers, and vice
-    // versa. 100 Mbps or more maps to the best quality (4), very low
-    // bitrates map to 31.
+    // Map the streaming bitrate to a quality quantizer: high bitrates
+    // (high quality sources) get low quantizers, and vice versa. 100 Mbps
+    // or more maps to the best quality (4), very low bitrates map to 31.
+    // The quantizer is translated to a Qt JPEG quality (0..100) at save
+    // time in encode().
     double mbps = bitrateKbps / 1000.0;
     int q = (int) std::lround(31.0 - mbps * 0.27);
     if (q < 4) {
@@ -72,18 +72,12 @@ void FrameJpegEncoder::setBitrate(int bitrateKbps)
 
 void FrameJpegEncoder::reset()
 {
-    if (m_CodecCtx) {
-        avcodec_free_context(&m_CodecCtx);
-    }
     if (m_SwsCtx) {
         sws_freeContext(m_SwsCtx);
         m_SwsCtx = nullptr;
     }
-    if (m_YuvFrame) {
-        av_frame_free(&m_YuvFrame);
-    }
-    if (m_Packet) {
-        av_packet_free(&m_Packet);
+    if (m_RgbFrame) {
+        av_frame_free(&m_RgbFrame);
     }
     if (m_HwSwFrame) {
         av_frame_free(&m_HwSwFrame);
@@ -131,7 +125,7 @@ int FrameJpegEncoder::encode(const AVFrame* frame, std::vector<uint8_t>& outBuff
             m_HwSwFormat = AV_PIX_FMT_NONE;
 
             // Pick a system-memory format for the readback. Prefer NV12 or
-            // YUV420P since they convert to JPEG the cheapest.
+            // YUV420P since they convert to RGB the cheapest.
             enum AVPixelFormat chosenFmt = AV_PIX_FMT_NONE;
             enum AVPixelFormat* formats = nullptr;
             int fmtRet = av_hwframe_transfer_get_formats(frame->hw_frames_ctx,
@@ -182,114 +176,71 @@ int FrameJpegEncoder::encode(const AVFrame* frame, std::vector<uint8_t>& outBuff
         srcFrame = m_HwSwFrame;
     }
 
-    // Convert the decoded frame (typically NV12 or P010) to YUVJ420P,
-    // which the mjpeg encoder expects. sws_getCachedContext reuses the
-    // context across frames and handles resolution/format changes.
+    // Convert the decoded frame (typically NV12 or P010) to RGB24, which
+    // QImage can encode directly. sws_getCachedContext reuses the context
+    // across frames and handles resolution/format changes. RGB24 also
+    // avoids the deprecated YUV pixel format warnings from swscale.
     m_SwsCtx = sws_getCachedContext(m_SwsCtx,
                                     srcFrame->width, srcFrame->height,
                                     (AVPixelFormat) srcFrame->format,
-                                    srcFrame->width, srcFrame->height, AV_PIX_FMT_YUVJ420P,
+                                    srcFrame->width, srcFrame->height, AV_PIX_FMT_RGB24,
                                     SWS_BILINEAR, nullptr, nullptr, nullptr);
     if (!m_SwsCtx) {
         logFail("sws-get-context", AVERROR(ENOSYS));
         return -1;
     }
 
-    if (!m_YuvFrame) {
-        m_YuvFrame = av_frame_alloc();
-        if (!m_YuvFrame) {
-            logFail("yuv-frame-alloc", AVERROR(ENOMEM));
+    if (!m_RgbFrame) {
+        m_RgbFrame = av_frame_alloc();
+        if (!m_RgbFrame) {
+            logFail("rgb-frame-alloc", AVERROR(ENOMEM));
             return -1;
         }
     }
-    if (m_YuvFrame->width != srcFrame->width || m_YuvFrame->height != srcFrame->height ||
-        m_YuvFrame->format != AV_PIX_FMT_YUVJ420P || !m_YuvFrame->data[0]) {
-        av_frame_unref(m_YuvFrame);
-        m_YuvFrame->format = AV_PIX_FMT_YUVJ420P;
-        m_YuvFrame->width = srcFrame->width;
-        m_YuvFrame->height = srcFrame->height;
-        int bufRet = av_frame_get_buffer(m_YuvFrame, 32);
+    if (m_RgbFrame->width != srcFrame->width || m_RgbFrame->height != srcFrame->height ||
+        m_RgbFrame->format != AV_PIX_FMT_RGB24 || !m_RgbFrame->data[0]) {
+        av_frame_unref(m_RgbFrame);
+        m_RgbFrame->format = AV_PIX_FMT_RGB24;
+        m_RgbFrame->width = srcFrame->width;
+        m_RgbFrame->height = srcFrame->height;
+        int bufRet = av_frame_get_buffer(m_RgbFrame, 32);
         if (bufRet < 0) {
-            logFail("yuv-frame-get-buffer", bufRet);
+            logFail("rgb-frame-get-buffer", bufRet);
             return -1;
         }
     }
 
     sws_scale(m_SwsCtx, srcFrame->data, srcFrame->linesize, 0, srcFrame->height,
-              m_YuvFrame->data, m_YuvFrame->linesize);
+              m_RgbFrame->data, m_RgbFrame->linesize);
 
-    // (Re)create the encoder if the resolution or quality changed.
-    bool needsReinit = !m_CodecCtx ||
-                       m_CodecCtx->width != srcFrame->width ||
-                       m_CodecCtx->height != srcFrame->height ||
-                       m_CodecCtx->qmin != m_Quality;
-    if (needsReinit) {
-        if (m_CodecCtx) {
-            avcodec_free_context(&m_CodecCtx);
-            m_CodecCtx = nullptr;
-        }
-        const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_MJPEG);
-        if (!codec) {
-            logFail("find-mjpeg-codec", AVERROR(ENOSYS));
-            return -1;
-        }
-        m_CodecCtx = avcodec_alloc_context3(codec);
-        if (!m_CodecCtx) {
-            logFail("alloc-codec-ctx", AVERROR(ENOMEM));
-            return -1;
-        }
-        m_CodecCtx->width = srcFrame->width;
-        m_CodecCtx->height = srcFrame->height;
-        m_CodecCtx->pix_fmt = AV_PIX_FMT_YUVJ420P;
-        m_CodecCtx->qmin = m_Quality;
-        m_CodecCtx->qmax = m_Quality;
-        m_CodecCtx->time_base = av_make_q(1, 1);
-        int openRet = avcodec_open2(m_CodecCtx, codec, nullptr);
-        if (openRet < 0) {
-            avcodec_free_context(&m_CodecCtx);
-            logFail("codec-open", openRet);
-            return -1;
-        }
-        qInfo() << "ImageOutput: mjpeg encoder opened:" << srcFrame->width << "x"
-                << srcFrame->height << "quality" << m_Quality;
+    // Compress with Qt's built-in JPEG codec (libjpeg bundled with QtGui),
+    // which is always available regardless of how FFmpeg was built.
+    int jpegQuality = 100 - (int) std::lround((m_Quality - 4) * 95.0 / 27.0);
+    if (jpegQuality < 5) {
+        jpegQuality = 5;
+    }
+    if (jpegQuality > 100) {
+        jpegQuality = 100;
     }
 
-    if (!m_Packet) {
-        m_Packet = av_packet_alloc();
-        if (!m_Packet) {
-            logFail("packet-alloc", AVERROR(ENOMEM));
-            return -1;
-        }
-    }
-    av_packet_unref(m_Packet);
-
-    int sendRet = avcodec_send_frame(m_CodecCtx, m_YuvFrame);
-    if (sendRet < 0) {
-        logFail("send-frame", sendRet);
+    QImage rgbImage(m_RgbFrame->data[0], m_RgbFrame->width, m_RgbFrame->height,
+                    m_RgbFrame->linesize[0], QImage::Format_RGB888);
+    QByteArray jpegData;
+    if (!rgbImage.save(&jpegData, "JPEG", jpegQuality)) {
+        logFail("jpeg-save", AVERROR(EIO));
         return -1;
     }
-    int ret = avcodec_receive_packet(m_CodecCtx, m_Packet);
-    if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
-        // Flush the encoder in case it buffered the frame internally.
-        avcodec_send_frame(m_CodecCtx, nullptr);
-        ret = avcodec_receive_packet(m_CodecCtx, m_Packet);
-    }
-    if (ret < 0) {
-        logFail("receive-packet", ret);
-        return -1;
-    }
-    if (m_Packet->size <= 0) {
-        logFail("empty-packet", AVERROR(EIO));
+    if (jpegData.isEmpty()) {
+        logFail("empty-jpeg", AVERROR(EIO));
         return -1;
     }
 
     if (!loggedFirstSuccess) {
         loggedFirstSuccess = true;
-        qInfo() << "ImageOutput: first JPEG encoded successfully:" << m_Packet->size
-                << "bytes";
+        qInfo() << "ImageOutput: first JPEG encoded successfully:" << jpegData.size()
+                << "bytes, quality" << jpegQuality;
     }
 
-    outBuffer.assign(m_Packet->data, m_Packet->data + m_Packet->size);
-    av_packet_unref(m_Packet);
+    outBuffer.assign(jpegData.begin(), jpegData.end());
     return (int) outBuffer.size();
 }

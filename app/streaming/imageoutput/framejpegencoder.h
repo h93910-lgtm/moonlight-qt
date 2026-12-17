@@ -4,18 +4,18 @@
 #include <vector>
 
 extern "C" {
-struct AVCodecContext;
 struct AVFrame;
-struct AVPacket;
 struct SwsContext;
 
 #include <libavutil/avutil.h>
 }
 
 /*
- * Encodes decoded video frames (NV12/P010/etc.) to JPEG using FFmpeg's
- * swscale and mjpeg encoder. No new dependencies are introduced; both
- * libraries are already linked by the app.
+ * Encodes decoded video frames (NV12/P010/D3D11/...) to JPEG. swscale
+ * converts the frame to RGB24 (including hardware readback for GPU
+ * frames), and Qt's built-in JPEG codec (QImage::save) performs the
+ * actual compression. No FFmpeg encoder is required, which matters
+ * because the prebuilt FFmpeg libraries ship without any encoders.
  */
 class FrameJpegEncoder
 {
@@ -31,15 +31,13 @@ public:
     // or -1 if the frame could not be encoded (e.g. unsupported format).
     int encode(const AVFrame* frame, std::vector<uint8_t>& outBuffer);
 
-    // Releases all FFmpeg resources.
+    // Releases all resources.
     void reset();
 
 private:
-    AVCodecContext* m_CodecCtx;
     SwsContext* m_SwsCtx;
-    AVFrame* m_YuvFrame;
-    AVPacket* m_Packet;
+    AVFrame* m_RgbFrame; // system-memory RGB24 conversion buffer
     AVFrame* m_HwSwFrame; // system-memory copy of hardware-decoded frames
     enum AVPixelFormat m_HwSwFormat;
-    int m_Quality; // mjpeg quantizer, 2 (best) .. 31 (worst)
+    int m_Quality; // quality quantizer, 4 (best) .. 31 (worst)
 };

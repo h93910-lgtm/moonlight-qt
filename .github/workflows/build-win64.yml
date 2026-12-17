@@ -40,5 +40,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MoonlightPortable-x64-6.1.0
-          path: build\installer-x64-release\MoonlightPortable-x64-6.1.0.zip
+          path: build\deploy-x64-release\*
           if-no-files-found: error
