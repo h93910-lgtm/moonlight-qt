@@ -32,12 +32,10 @@ jobs:
         shell: cmd
         run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          set BUILD_CONFIG=release
-          set ARCH=x64
           set SIGNING_REQUIRED=0
-          call scripts\build-arch.bat
+          call scripts\build-arch.bat release
           if errorlevel 1 exit /b 1
-          call scripts\generate-bundle.bat
+          call scripts\generate-bundle.bat release
           if errorlevel 1 exit /b 1
           dir /s /b build\
 
