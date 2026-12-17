@@ -207,7 +207,7 @@ SOURCES += \
     streaming/video/overlaymanager.cpp \
     backend/systemproperties.cpp \
     wm.cpp \
-    streaming/imageoutput/imageoutputmanager.cpp
+    streaming/imageoutput/imageoutputmanager.cpp \
     streaming/imageoutput/framejpegencoder.cpp
 
 HEADERS += \
@@ -244,7 +244,7 @@ HEADERS += \
     gui/sdlgamepadkeynavigation.h \
     streaming/video/overlaymanager.h \
     backend/systemproperties.h \
-    streaming/imageoutput/imageoutputmanager.h
+    streaming/imageoutput/imageoutputmanager.h \
     streaming/imageoutput/framejpegencoder.h
 
 # Platform-specific renderers and decoders
