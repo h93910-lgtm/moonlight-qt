@@ -115,8 +115,7 @@ int FrameJpegEncoder::encode(const AVFrame* frame, std::vector<uint8_t>& outBuff
         m_CodecCtx->pix_fmt = AV_PIX_FMT_YUVJ420P;
         m_CodecCtx->qmin = m_Quality;
         m_CodecCtx->qmax = m_Quality;
-        m_CodecCtx->qscale = 1;
-        m_CodecCtx->time_base = (AVRational) {1, 1};
+        m_CodecCtx->time_base = av_make_q(1, 1);
         if (avcodec_open2(m_CodecCtx, codec, nullptr) < 0) {
             avcodec_free_context(&m_CodecCtx);
             return -1;
