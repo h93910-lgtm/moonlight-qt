@@ -8,9 +8,9 @@ struct AVCodecContext;
 struct AVFrame;
 struct AVPacket;
 struct SwsContext;
-}
 
 #include <libavutil/avutil.h>
+}
 
 /*
  * Encodes decoded video frames (NV12/P010/etc.) to JPEG using FFmpeg's
