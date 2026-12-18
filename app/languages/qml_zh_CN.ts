@@ -1185,6 +1185,34 @@
         <source>Automatically detect blocked connections (Recommended)</source>
         <translation>自动检测被阻止的连接 (推荐)</translation>
     </message>
+    <message>
+        <source>Image Output Settings</source>
+        <translation>图像输出设置</translation>
+    </message>
+    <message>
+        <source>Enable image output while streaming</source>
+        <translation>串流时启用图像输出</translation>
+    </message>
+    <message>
+        <source>Sends decoded game frames as JPEG images over TCP at 10 FPS, without affecting streaming performance. Takes effect on the next stream session.</source>
+        <translation>以 10 FPS 将解码后的游戏画面以 JPEG 图片形式通过 TCP 发送，不影响串流性能。下次串流会话生效。</translation>
+    </message>
+    <message>
+        <source>Allow access from local network (0.0.0.0)</source>
+        <translation>允许局域网访问 (0.0.0.0)</translation>
+    </message>
+    <message>
+        <source>When disabled, the image output server only accepts connections from this computer (127.0.0.1).</source>
+        <translation>禁用后，图像输出服务器仅接受本机 (127.0.0.1) 的连接。</translation>
+    </message>
+    <message>
+        <source>Listen port:</source>
+        <translation>监听端口：</translation>
+    </message>
+    <message>
+        <source>Each frame is sent over TCP as a header (magic "MLIF", version, format, width, height, data length - all little endian) followed by JPEG data. JPEG quality follows twice the video bitrate setting, prioritizing image clarity. Example client: tools/image_output_client.py. Port and network changes take effect on the next stream session.</source>
+        <translation>每帧通过 TCP 发送：先是文件头（魔数 "MLIF"、版本、格式、宽度、高度、数据长度，均为小端序），后接 JPEG 数据。JPEG 质量按视频码率设置的两倍计算，优先保证画面清晰度。示例客户端：tools/image_output_client.py。端口与网络设置在下次串流会话生效。</translation>
+    </message>
 </context>
 <context>
     <name>StreamSegue</name>

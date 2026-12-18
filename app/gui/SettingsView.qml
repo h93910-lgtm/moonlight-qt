@@ -1033,7 +1033,7 @@ Flickable {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     font.pointSize: 10
-                    text: qsTr("Each frame is sent over TCP as a header (magic \"MLIF\", version, format, width, height, data length - all little endian) followed by JPEG data. JPEG quality follows the video bitrate setting. Example client: tools/image_output_client.py. Port and network changes take effect on the next stream session.")
+                    text: qsTr("Each frame is sent over TCP as a header (magic \"MLIF\", version, format, width, height, data length - all little endian) followed by JPEG data. JPEG quality follows twice the video bitrate setting, prioritizing image clarity. Example client: tools/image_output_client.py. Port and network changes take effect on the next stream session.")
                 }
             }
         }

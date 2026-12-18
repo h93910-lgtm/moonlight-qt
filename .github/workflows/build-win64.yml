@@ -3,7 +3,7 @@ name: Build Windows x64 (6.1.0)
 on:
   push:
     branches:
-      - build-6.1.0
+      - 6.1.0
   workflow_dispatch:
 
 jobs:

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <cstdint>
 #include <vector>
@@ -39,5 +39,5 @@ private:
     AVFrame* m_RgbFrame; // system-memory RGB24 conversion buffer
     AVFrame* m_HwSwFrame; // system-memory copy of hardware-decoded frames
     enum AVPixelFormat m_HwSwFormat;
-    int m_Quality; // quality quantizer, 4 (best) .. 31 (worst)
+    int m_Quality; // Qt JPEG quality, 70..97 (derived from 2x streaming bitrate)
 };

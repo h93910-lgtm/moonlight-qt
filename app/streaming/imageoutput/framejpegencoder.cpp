@@ -1,4 +1,4 @@
-#include "framejpegencoder.h"
+﻿#include "framejpegencoder.h"
 
 #include <QBuffer>
 #include <QByteArray>
@@ -55,18 +55,18 @@ FrameJpegEncoder::~FrameJpegEncoder()
 
 void FrameJpegEncoder::setBitrate(int bitrateKbps)
 {
-    // Map the streaming bitrate to a quality quantizer: high bitrates
-    // (high quality sources) get low quantizers, and vice versa. 100 Mbps
-    // or more maps to the best quality (4), very low bitrates map to 31.
-    // The quantizer is translated to a Qt JPEG quality (0..100) at save
-    // time in encode().
-    double mbps = bitrateKbps / 1000.0;
-    int q = (int) std::lround(31.0 - mbps * 0.27);
-    if (q < 4) {
-        q = 4;
+    // Image output prioritizes picture quality: quality is derived from
+    // TWICE the configured streaming bitrate, because the TCP image stream
+    // usually runs over a much faster local link than the video stream.
+    // Even modest bitrates therefore map to near-maximum JPEG quality;
+    // only very low bitrates reduce quality to save TCP bandwidth.
+    double mbps = (bitrateKbps / 1000.0) * 2.0;
+    int q = 70 + (int) std::lround(mbps * 1.5);
+    if (q < 70) {
+        q = 70;
     }
-    if (q > 31) {
-        q = 31;
+    if (q > 97) {
+        q = 97;
     }
     m_Quality = q;
 }
@@ -216,13 +216,7 @@ int FrameJpegEncoder::encode(const AVFrame* frame, std::vector<uint8_t>& outBuff
 
     // Compress with Qt's built-in JPEG codec (libjpeg bundled with QtGui),
     // which is always available regardless of how FFmpeg was built.
-    int jpegQuality = 100 - (int) std::lround((m_Quality - 4) * 95.0 / 27.0);
-    if (jpegQuality < 5) {
-        jpegQuality = 5;
-    }
-    if (jpegQuality > 100) {
-        jpegQuality = 100;
-    }
+int jpegQuality = m_Quality;
 
     QImage rgbImage(m_RgbFrame->data[0], m_RgbFrame->width, m_RgbFrame->height,
                     m_RgbFrame->linesize[0], QImage::Format_RGB888);
