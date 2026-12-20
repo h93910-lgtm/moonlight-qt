@@ -9,6 +9,7 @@ import AutoUpdateChecker 1.0
 import StreamingPreferences 1.0
 import SystemProperties 1.0
 import SdlGamepadKeyNavigation 1.0
+import ImageOutputManager 1.0
 
 ApplicationWindow {
     property bool pollingActive: false
@@ -522,6 +523,54 @@ ApplicationWindow {
                 Keys.onEnterPressed: {
                     addPcDialog.accept()
                 }
+            }
+        }
+    }
+
+    // Headless status overlay: a separate top-level window (NOT hidden by
+    // StreamSegue, which only hides this ApplicationWindow). It shows TCP
+    // image output transfer info while the main video is not rendered.
+    Window {
+        id: headlessStatusWindow
+        width: 320
+        height: 240
+        color: "#101010"
+        title: qsTr("Moonlight - Image Output")
+        flags: Qt.Window | Qt.WindowTitleHint | Qt.WindowCloseButtonHint
+        visible: StreamingPreferences.imageOutputEnabled
+                 && StreamingPreferences.imageOutputHideVideo
+                 && ImageOutputManager.running
+
+        Column {
+            anchors.centerIn: parent
+            spacing: 10
+
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Image Output")
+                color: "skyblue"
+                font.pointSize: 16
+                font.bold: true
+            }
+
+            Label {
+                text: ImageOutputManager.clientConnected
+                      ? qsTr("Client: connected")
+                      : qsTr("Client: waiting...")
+                color: ImageOutputManager.clientConnected ? "#66bb6a" : "#ffb74d"
+                font.pointSize: 12
+            }
+
+            Label {
+                text: qsTr("Target FPS: %1").arg(ImageOutputManager.fps)
+                color: "white"
+                font.pointSize: 12
+            }
+
+            Label {
+                text: qsTr("Frames sent: %1").arg(ImageOutputManager.framesSent)
+                color: "white"
+                font.pointSize: 12
             }
         }
     }

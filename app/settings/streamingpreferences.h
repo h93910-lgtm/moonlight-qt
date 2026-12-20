@@ -142,6 +142,8 @@ public:
     Q_PROPERTY(bool imageOutputEnabled MEMBER imageOutputEnabled NOTIFY imageOutputEnabledChanged)
     Q_PROPERTY(int imageOutputPort MEMBER imageOutputPort NOTIFY imageOutputPortChanged)
     Q_PROPERTY(bool imageOutputAllowLan MEMBER imageOutputAllowLan NOTIFY imageOutputAllowLanChanged)
+    Q_PROPERTY(int imageOutputFps MEMBER imageOutputFps NOTIFY imageOutputFpsChanged)
+    Q_PROPERTY(bool imageOutputHideVideo MEMBER imageOutputHideVideo NOTIFY imageOutputHideVideoChanged)
     Q_PROPERTY(Language language MEMBER language NOTIFY languageChanged);
 
     Q_INVOKABLE bool retranslate();
@@ -186,6 +188,8 @@ public:
     bool imageOutputEnabled;
     int imageOutputPort;
     bool imageOutputAllowLan;
+    int imageOutputFps;
+    bool imageOutputHideVideo;
 
 signals:
     void displayModeChanged();
@@ -222,6 +226,8 @@ signals:
     void imageOutputEnabledChanged();
     void imageOutputPortChanged();
     void imageOutputAllowLanChanged();
+    void imageOutputFpsChanged();
+    void imageOutputHideVideoChanged();
     void keepAwakeChanged();
     void languageChanged();
 

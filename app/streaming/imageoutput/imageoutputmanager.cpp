@@ -17,7 +17,7 @@ extern "C" {
 
 /*
  * Runs on the image output thread. Owns the TCP server, the connected
- * client socket and the 10 FPS capture timer. All JPEG encoding happens
+ * client socket and the capture timer. All JPEG encoding happens
  * here so the render thread is never blocked.
  */
 class ImageOutputWorker : public QObject
@@ -25,7 +25,8 @@ class ImageOutputWorker : public QObject
     Q_OBJECT
 
 public:
-    ImageOutputWorker(ImageOutputManager* manager, int port, bool allowLan, int bitrateKbps);
+    ImageOutputWorker(ImageOutputManager* manager, int port, bool allowLan, int bitrateKbps,
+                      int fps);
     ~ImageOutputWorker();
 
 public slots:
@@ -41,6 +42,7 @@ private:
 
     ImageOutputManager* m_Manager;
     int m_Port;
+    int m_Fps;
     bool m_AllowLan;
     QTcpServer* m_Server;
     QTcpSocket* m_Client;
@@ -52,9 +54,10 @@ private:
 };
 
 ImageOutputWorker::ImageOutputWorker(ImageOutputManager* manager, int port, bool allowLan,
-                                     int bitrateKbps)
+                                     int bitrateKbps, int fps)
     : m_Manager(manager)
     , m_Port(port)
+    , m_Fps(fps)
     , m_AllowLan(allowLan)
     , m_Server(nullptr)
     , m_Client(nullptr)
@@ -86,7 +89,7 @@ void ImageOutputWorker::run()
     connect(m_Server, &QTcpServer::newConnection, this, &ImageOutputWorker::onAccept);
 
     m_Timer = new QTimer(this);
-    m_Timer->setInterval(IMAGE_OUTPUT_INTERVAL_MS);
+    m_Timer->setInterval(1000 / m_Fps);
     connect(m_Timer, &QTimer::timeout, this, &ImageOutputWorker::onCaptureTick);
     m_Timer->start();
 
@@ -122,6 +125,7 @@ void ImageOutputWorker::onAccept()
     }
 
     m_Client = socket;
+    m_Manager->noteClientConnected(true);
     connect(socket, &QTcpSocket::disconnected, this, [this]() {
         qDebug() << "ImageOutput: client disconnected";
         closeClient();
@@ -137,6 +141,7 @@ void ImageOutputWorker::closeClient()
         m_Client->close();
         m_Client->deleteLater();
         m_Client = nullptr;
+        m_Manager->noteClientConnected(false);
     }
 }
 
@@ -218,6 +223,7 @@ void ImageOutputWorker::onCaptureTick()
         return;
     }
     m_Client->flush();
+    m_Manager->noteFrameSent();
 }
 
 ImageOutputManager& ImageOutputManager::get()
@@ -229,6 +235,10 @@ ImageOutputManager& ImageOutputManager::get()
 ImageOutputManager::ImageOutputManager()
     : m_PendingFrame(nullptr)
     , m_Running(false)
+    , m_HideVideo(false)
+    , m_Fps(IMAGE_OUTPUT_DEFAULT_FPS)
+    , m_ClientConnected(false)
+    , m_FramesSent(0)
     , m_Thread(nullptr)
     , m_Worker(nullptr)
 {
@@ -244,24 +254,43 @@ bool ImageOutputManager::isRunning() const
     return m_Running;
 }
 
-void ImageOutputManager::start(int port, bool allowLan, int bitrateKbps)
+void ImageOutputManager::start(int port, bool allowLan, int bitrateKbps, int fps,
+    bool hideVideo)
 {
     stop();
+
+    if (fps < IMAGE_OUTPUT_MIN_FPS) {
+        fps = IMAGE_OUTPUT_MIN_FPS;
+    }
+    if (fps > IMAGE_OUTPUT_MAX_FPS) {
+        fps = IMAGE_OUTPUT_MAX_FPS;
+    }
+    m_Fps = fps;
+    m_HideVideo = hideVideo;
+    m_ClientConnected = false;
+    m_FramesSent = 0;
 
     m_Running = true;
     m_PendingFrame = av_frame_alloc();
 
-    m_Worker = new ImageOutputWorker(this, port, allowLan, bitrateKbps);
+    m_Worker = new ImageOutputWorker(this, port, allowLan, bitrateKbps, m_Fps);
     m_Thread = new QThread();
     m_Thread->setObjectName("ImageOutputThread");
     m_Worker->moveToThread(m_Thread);
     m_Thread->start();
     QMetaObject::invokeMethod(m_Worker, "run", Qt::QueuedConnection);
+
+    emit runningChanged();
+    emit hideVideoChanged();
+    emit clientConnectedChanged();
+    emit fpsChanged();
+    emit framesSentChanged();
 }
 
 void ImageOutputManager::stop()
 {
-    if (!m_Running.exchange(false)) {
+    bool wasRunning = m_Running.exchange(false);
+    if (!wasRunning) {
         return;
     }
 
@@ -285,6 +314,14 @@ void ImageOutputManager::stop()
     m_FrameMutex.lock();
     av_frame_free(&m_PendingFrame);
     m_FrameMutex.unlock();
+
+    m_ClientConnected = false;
+    m_FramesSent = 0;
+
+    emit runningChanged();
+    emit hideVideoChanged();
+    emit clientConnectedChanged();
+    emit framesSentChanged();
 }
 
 void ImageOutputManager::submitFrame(AVFrame* frame)
@@ -299,6 +336,42 @@ void ImageOutputManager::submitFrame(AVFrame* frame)
         av_frame_ref(m_PendingFrame, frame);
     }
     m_FrameMutex.unlock();
+}
+
+bool ImageOutputManager::isHideVideoEnabled() const
+{
+    return m_Running && m_HideVideo;
+}
+
+bool ImageOutputManager::isClientConnected() const
+{
+    return m_ClientConnected;
+}
+
+int ImageOutputManager::fps() const
+{
+    return m_Fps;
+}
+
+qulonglong ImageOutputManager::framesSent() const
+{
+    return m_FramesSent;
+}
+
+void ImageOutputManager::noteClientConnected(bool connected)
+{
+    if (m_ClientConnected.exchange(connected) != connected) {
+        emit clientConnectedChanged();
+    }
+}
+
+void ImageOutputManager::noteFrameSent()
+{
+    qulonglong count = ++m_FramesSent;
+    // Throttle notifications so QML is not flooded at high FPS.
+    if (count % 10 == 1) {
+        emit framesSentChanged();
+    }
 }
 
 #include "imageoutputmanager.moc"

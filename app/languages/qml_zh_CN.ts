@@ -1194,8 +1194,8 @@
         <translation>串流时启用图像输出</translation>
     </message>
     <message>
-        <source>Sends decoded game frames as JPEG images over TCP at 10 FPS, without affecting streaming performance. Takes effect on the next stream session.</source>
-        <translation>以 10 FPS 将解码后的游戏画面以 JPEG 图片形式通过 TCP 发送，不影响串流性能。下次串流会话生效。</translation>
+        <source>Sends decoded game frames as JPEG images over TCP at the configured FPS, without affecting streaming performance. Takes effect on the next stream session.</source>
+        <translation>以 设定的 FPS 将解码后的游戏画面以 JPEG 图片形式通过 TCP 发送，不影响串流性能。下次串流会话生效。</translation>
     </message>
     <message>
         <source>Allow access from local network (0.0.0.0)</source>
@@ -1212,6 +1212,18 @@
     <message>
         <source>Each frame is sent over TCP as a header (magic "MLIF", version, format, width, height, data length - all little endian) followed by JPEG data. JPEG quality follows twice the video bitrate setting, prioritizing image clarity. Example client: tools/image_output_client.py. Port and network changes take effect on the next stream session.</source>
         <translation>每帧通过 TCP 发送：先是文件头（魔数 "MLIF"、版本、格式、宽度、高度、数据长度，均为小端序），后接 JPEG 数据。JPEG 质量按视频码率设置的两倍计算，优先保证画面清晰度。示例客户端：tools/image_output_client.py。端口与网络设置在下次串流会话生效。</translation>
+    </message>
+    <message>
+        <source>Output FPS:</source>
+        <translation>输出帧率（FPS）：</translation>
+    </message>
+    <message>
+        <source>Turn off main streaming video (headless mode)</source>
+        <translation>关闭主串流画面渲染（无头模式）</translation>
+    </message>
+    <message>
+        <source>Saves system overhead by not rendering the video on screen. A small status window shows TCP transfer info (client status, FPS, frames sent) instead. Takes effect on the next stream session.</source>
+        <translation>开启后不再在屏幕上渲染视频画面以节省系统开销，改为显示一个展示 TCP 传输信息（客户端状态、帧率、已发送帧数）的小窗口。下次串流会话生效。</translation>
     </message>
 </context>
 <context>
@@ -1345,5 +1357,29 @@
         <source>Enter the IP address of your host PC:</source>
         <translation>输入你主机的 IP 地址：</translation>
     </message>
-</context>
+
+    <message>
+        <source>Moonlight - Image Output</source>
+        <translation>Moonlight - 图像输出</translation>
+    </message>
+    <message>
+        <source>Image Output</source>
+        <translation>图像输出</translation>
+    </message>
+    <message>
+        <source>Client: connected</source>
+        <translation>客户端：已连接</translation>
+    </message>
+    <message>
+        <source>Client: waiting...</source>
+        <translation>客户端：等待连接...</translation>
+    </message>
+    <message>
+        <source>Target FPS: %1</source>
+        <translation>目标帧率：%1</translation>
+    </message>
+    <message>
+        <source>Frames sent: %1</source>
+        <translation>已发送帧数：%1</translation>
+    </message></context>
 </TS>

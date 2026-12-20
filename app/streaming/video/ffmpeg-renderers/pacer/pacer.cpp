@@ -337,8 +337,14 @@ void Pacer::renderFrame(AVFrame* frame)
     Uint32 beforeRender = SDL_GetTicks();
     m_VideoStats->totalPacerTime += beforeRender - frame->pkt_dts;
 
-    // Render it
-    m_VsyncRenderer->renderFrame(frame);
+    // Render it, unless headless image output mode is active (frames are
+    // still handed to the image output service below).
+    if (ImageOutputManager::get().isHideVideoEnabled()) {
+        // Headless: skip on-screen rendering to save system overhead.
+    }
+    else {
+        m_VsyncRenderer->renderFrame(frame);
+    }
     Uint32 afterRender = SDL_GetTicks();
 
     // Hand the decoded frame to the image output service (no-op unless it is

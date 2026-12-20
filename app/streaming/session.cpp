@@ -1779,7 +1779,9 @@ void Session::execInternal()
     if (m_Preferences->imageOutputEnabled) {
         ImageOutputManager::get().start(m_Preferences->imageOutputPort,
                                         m_Preferences->imageOutputAllowLan,
-                                        m_Preferences->bitrateKbps);
+                                        m_Preferences->bitrateKbps,
+                                        m_Preferences->imageOutputFps,
+                                        m_Preferences->imageOutputHideVideo);
     }
 
     int x, y, width, height;
@@ -1799,6 +1801,14 @@ void Session::execInternal()
 
     // We always want a resizable window with High DPI enabled
     Uint32 defaultWindowFlags = SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_RESIZABLE;
+
+    // Headless mode: when image output hides the video, the streaming window
+    // is never shown. Keep it tiny and create it hidden as a fallback.
+    if (m_Preferences->imageOutputEnabled && m_Preferences->imageOutputHideVideo) {
+        width = 320;
+        height = 200;
+        defaultWindowFlags |= SDL_WINDOW_HIDDEN;
+    }
 
     // If we're starting in windowed mode and the Moonlight GUI is maximized or
     // minimized, match that with the streaming window.

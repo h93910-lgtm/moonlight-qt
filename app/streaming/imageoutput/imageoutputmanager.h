@@ -13,8 +13,9 @@ class ImageOutputWorker;
  * Image output protocol (v1)
  *
  * Clients connect to the configured TCP port and receive a continuous stream
- * of frames, 10 frames per second (at most; frames are dropped if the client
- * is slow). Each frame is framed as:
+ * of frames at the configured capture rate (1 to 120 FPS; the newest frame is
+ * always sent, older frames are dropped if the client is slow). Each frame is
+ * framed as:
  *
  *   Offset  Size  Description
  *   0       4     Magic: "MLIF" (0x4D 0x4C 0x49 0x46)
@@ -34,14 +35,20 @@ class ImageOutputWorker;
 #define IMAGE_OUTPUT_VERSION 1
 #define IMAGE_OUTPUT_FORMAT_JPEG 1
 #define IMAGE_OUTPUT_HEADER_SIZE 18
-#define IMAGE_OUTPUT_INTERVAL_MS 100 // 10 FPS
+#define IMAGE_OUTPUT_MIN_FPS 1
+#define IMAGE_OUTPUT_MAX_FPS 120
+#define IMAGE_OUTPUT_DEFAULT_FPS 10
 
 /*
  * Singleton that owns an output thread running a TCP server. Decoded video
  * frames are submitted from the render path (Pacer::renderFrame), the newest
  * frame replaces any pending frame, and the output thread encodes and sends
- * it to connected clients at 10 FPS. This never blocks the render thread and
- * never queues up a backlog of frames.
+ * it to connected clients at the configured FPS. This never blocks the render
+ * thread and never queues up a backlog of frames.
+ *
+ * When "hide video" (headless) mode is enabled, the manager also tells the
+ * Pacer to skip on-screen rendering, and exposes transfer statistics that the
+ * QML status window displays.
  */
 class ImageOutputWorker;
 
@@ -56,7 +63,8 @@ public:
 
     // Starts the image output service. Safe to call repeatedly; calling it
     // while already running restarts the service with the new parameters.
-    void start(int port, bool allowLan, int bitrateKbps);
+    // fps is clamped to [IMAGE_OUTPUT_MIN_FPS, IMAGE_OUTPUT_MAX_FPS].
+    void start(int port, bool allowLan, int bitrateKbps, int fps, bool hideVideo);
 
     // Stops the service and releases all resources. Idempotent.
     void stop();
@@ -68,12 +76,41 @@ public:
 
     bool isRunning() const;
 
+    // True when the service is running in headless mode (on-screen video
+    // rendering should be skipped by the Pacer to save overhead).
+    bool isHideVideoEnabled() const;
+
+    Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
+    Q_PROPERTY(bool hideVideo READ isHideVideoEnabled NOTIFY hideVideoChanged)
+    Q_PROPERTY(bool clientConnected READ isClientConnected NOTIFY clientConnectedChanged)
+    Q_PROPERTY(int fps READ fps NOTIFY fpsChanged)
+    Q_PROPERTY(qulonglong framesSent READ framesSent NOTIFY framesSentChanged)
+
+    bool isClientConnected() const;
+    int fps() const;
+    qulonglong framesSent() const;
+
+signals:
+    void runningChanged();
+    void hideVideoChanged();
+    void clientConnectedChanged();
+    void fpsChanged();
+    void framesSentChanged();
+
 private:
     explicit ImageOutputManager();
+
+    // Called by the worker thread.
+    void noteClientConnected(bool connected);
+    void noteFrameSent();
 
     QMutex m_FrameMutex;
     AVFrame* m_PendingFrame;
     std::atomic<bool> m_Running;
+    bool m_HideVideo;
+    int m_Fps;
+    std::atomic<bool> m_ClientConnected;
+    std::atomic<qulonglong> m_FramesSent;
     QThread* m_Thread;
     ImageOutputWorker* m_Worker;
 };

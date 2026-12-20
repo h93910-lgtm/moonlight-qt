@@ -52,6 +52,8 @@
 #define SER_IMAGEOUTPUT "imageoutput"
 #define SER_IMAGEOUTPUTPORT "imageoutputport"
 #define SER_IMAGEOUTPUTLAN "imageoutputlan"
+#define SER_IMAGEOUTPUTFPS "imageoutputfps"
+#define SER_IMAGEOUTPUTHIDE "imageoutputhide"
 
 #define CURRENT_DEFAULT_VER 2
 
@@ -152,6 +154,8 @@ void StreamingPreferences::reload()
     imageOutputEnabled = settings.value(SER_IMAGEOUTPUT, false).toBool();
     imageOutputPort = settings.value(SER_IMAGEOUTPUTPORT, 11111).toInt();
     imageOutputAllowLan = settings.value(SER_IMAGEOUTPUTLAN, true).toBool();
+    imageOutputFps = settings.value(SER_IMAGEOUTPUTFPS, 10).toInt();
+    imageOutputHideVideo = settings.value(SER_IMAGEOUTPUTHIDE, false).toBool();
     audioConfig = static_cast<AudioConfig>(settings.value(SER_AUDIOCFG,
                                                   static_cast<int>(AudioConfig::AC_STEREO)).toInt());
     videoCodecConfig = static_cast<VideoCodecConfig>(settings.value(SER_VIDEOCFG,
@@ -351,6 +355,8 @@ void StreamingPreferences::save()
     settings.setValue(SER_IMAGEOUTPUT, imageOutputEnabled);
     settings.setValue(SER_IMAGEOUTPUTPORT, imageOutputPort);
     settings.setValue(SER_IMAGEOUTPUTLAN, imageOutputAllowLan);
+    settings.setValue(SER_IMAGEOUTPUTFPS, imageOutputFps);
+    settings.setValue(SER_IMAGEOUTPUTHIDE, imageOutputHideVideo);
     settings.setValue(SER_KEEPAWAKE, keepAwake);
 }
 

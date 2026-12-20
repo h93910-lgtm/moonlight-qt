@@ -981,7 +981,7 @@ Flickable {
                     ToolTip.delay: 1000
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Sends decoded game frames as JPEG images over TCP at 10 FPS, without affecting streaming performance. Takes effect on the next stream session.")
+                    ToolTip.text: qsTr("Sends decoded game frames as JPEG images over TCP at the configured FPS, without affecting streaming performance. Takes effect on the next stream session.")
                 }
 
                 CheckBox {
@@ -999,6 +999,23 @@ Flickable {
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("When disabled, the image output server only accepts connections from this computer (127.0.0.1).")
+                }
+
+                CheckBox {
+                    id: imageOutputHideVideoCheck
+                    width: parent.width
+                    text: qsTr("Turn off main streaming video (headless mode)")
+                    font.pointSize: 12
+                    enabled: imageOutputEnabledCheck.checked
+                    checked: StreamingPreferences.imageOutputHideVideo
+                    onCheckedChanged: {
+                        StreamingPreferences.imageOutputHideVideo = checked
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 5000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Saves system overhead by not rendering the video on screen. A small status window shows TCP transfer info (client status, FPS, frames sent) instead. Takes effect on the next stream session.")
                 }
 
                 Row {
@@ -1024,6 +1041,30 @@ Flickable {
                             }
                             else {
                                 text = String(StreamingPreferences.imageOutputPort)
+                            }
+                        }
+                    }
+
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Output FPS:")
+                        font.pointSize: 12
+                    }
+
+                    TextField {
+                        id: imageOutputFpsField
+                        width: 100
+                        font.pointSize: 12
+                        validator: IntValidator { bottom: 1; top: 120 }
+                        text: String(StreamingPreferences.imageOutputFps)
+                        onEditingFinished: {
+                            var value = parseInt(text)
+                            if (!isNaN(value) && value >= 1 && value <= 120) {
+                                StreamingPreferences.imageOutputFps = value
+                                text = String(value)
+                            }
+                            else {
+                                text = String(StreamingPreferences.imageOutputFps)
                             }
                         }
                     }
