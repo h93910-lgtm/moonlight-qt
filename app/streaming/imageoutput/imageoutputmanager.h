@@ -13,7 +13,7 @@ class ImageOutputWorker;
  * Image output protocol (v1)
  *
  * Clients connect to the configured TCP port and receive a continuous stream
- * of frames at the configured capture rate (1 to 120 FPS; the newest frame is
+ * of frames at the configured capture rate (1 to 9999 FPS; the newest frame is
  * always sent, older frames are dropped if the client is slow). Each frame is
  * framed as:
  *
@@ -36,7 +36,7 @@ class ImageOutputWorker;
 #define IMAGE_OUTPUT_FORMAT_JPEG 1
 #define IMAGE_OUTPUT_HEADER_SIZE 18
 #define IMAGE_OUTPUT_MIN_FPS 1
-#define IMAGE_OUTPUT_MAX_FPS 120
+#define IMAGE_OUTPUT_MAX_FPS 9999
 #define IMAGE_OUTPUT_DEFAULT_FPS 10
 
 /*

@@ -527,51 +527,85 @@ ApplicationWindow {
         }
     }
 
-    // Headless status overlay: a separate top-level window (NOT hidden by
-    // StreamSegue, which only hides this ApplicationWindow). It shows TCP
-    // image output transfer info while the main video is not rendered.
+    // Headless status window: a separate top-level window (StreamSegue only
+    // hides the main ApplicationWindow). It shows TCP image output transfer
+    // info while the main video is not rendered, styled after the
+    // "starting/connecting" screen (spinner + large status text).
     Window {
         id: headlessStatusWindow
-        width: 320
-        height: 240
-        color: "#101010"
+        width: 420
+        height: 300
+        color: "#1c1b22"
         title: qsTr("Moonlight - Image Output")
-        flags: Qt.Window | Qt.WindowTitleHint | Qt.WindowCloseButtonHint
-        visible: StreamingPreferences.imageOutputEnabled
-                 && StreamingPreferences.imageOutputHideVideo
-                 && ImageOutputManager.running
+
+        // Poll the state and toggle visibility explicitly instead of using a
+        // visible binding, so the window reliably appears even while the main
+        // window is hidden for streaming.
+        Timer {
+            interval: 500
+            running: true
+            repeat: true
+            onTriggered: {
+                var shouldShow = StreamingPreferences.imageOutputEnabled
+                        && StreamingPreferences.imageOutputHideVideo
+                        && ImageOutputManager.running
+                if (headlessStatusWindow.visible !== shouldShow) {
+                    headlessStatusWindow.visible = shouldShow
+                }
+            }
+        }
 
         Column {
             anchors.centerIn: parent
-            spacing: 10
+            spacing: 20
 
-            Label {
+            // Styled after the "Starting..." connecting screen.
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Image Output")
-                color: "skyblue"
-                font.pointSize: 16
-                font.bold: true
+                spacing: 10
+
+                BusyIndicator {
+                    id: headlessSpinner
+                    running: true
+                }
+
+                Label {
+                    id: headlessStageLabel
+                    height: headlessSpinner.height
+                    text: ImageOutputManager.clientConnected
+                          ? qsTr("Streaming to client...")
+                          : qsTr("Waiting for client...")
+                    color: ImageOutputManager.clientConnected ? "#66bb6a" : "white"
+                    font.pointSize: 20
+                    verticalAlignment: Text.AlignVCenter
+                }
             }
 
-            Label {
-                text: ImageOutputManager.clientConnected
-                      ? qsTr("Client: connected")
-                      : qsTr("Client: waiting...")
-                color: ImageOutputManager.clientConnected ? "#66bb6a" : "#ffb74d"
-                font.pointSize: 12
-            }
+            Column {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 8
 
-            Label {
-                text: qsTr("Target FPS: %1").arg(ImageOutputManager.fps)
-                color: "white"
-                font.pointSize: 12
-            }
+                Label {
+                    text: qsTr("Target FPS: %1").arg(ImageOutputManager.fps)
+                    color: "white"
+                    font.pointSize: 14
+                }
 
-            Label {
-                text: qsTr("Frames sent: %1").arg(ImageOutputManager.framesSent)
-                color: "white"
-                font.pointSize: 12
+                Label {
+                    text: qsTr("Frames sent: %1").arg(ImageOutputManager.framesSent)
+                    color: "white"
+                    font.pointSize: 14
+                }
             }
+        }
+
+        Label {
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 12
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Image Output")
+            color: "skyblue"
+            font.pointSize: 11
         }
     }
 }

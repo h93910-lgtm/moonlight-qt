@@ -530,7 +530,7 @@ Flickable {
                                         maximumLength: 4
                                         inputMethodHints: Qt.ImhDigitsOnly
                                         placeholderText: fpsListModel.get(fpsComboBox.currentIndex).video_fps
-                                        validator: IntValidator{bottom:10; top:9999}
+                                        validator: IntValidator{bottom:1; top:9999}
                                         focus: true
 
                                         onTextChanged: {
@@ -981,7 +981,7 @@ Flickable {
                     ToolTip.delay: 1000
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Sends decoded game frames as JPEG images over TCP at the configured FPS, without affecting streaming performance. Takes effect on the next stream session.")
+                    ToolTip.text: qsTr("Sends decoded game frames as JPEG images over TCP at the framerate configured under \"Resolution and FPS\", without affecting streaming performance. Takes effect on the next stream session.")
                 }
 
                 CheckBox {
@@ -1041,30 +1041,6 @@ Flickable {
                             }
                             else {
                                 text = String(StreamingPreferences.imageOutputPort)
-                            }
-                        }
-                    }
-
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Output FPS:")
-                        font.pointSize: 12
-                    }
-
-                    TextField {
-                        id: imageOutputFpsField
-                        width: 100
-                        font.pointSize: 12
-                        validator: IntValidator { bottom: 1; top: 120 }
-                        text: String(StreamingPreferences.imageOutputFps)
-                        onEditingFinished: {
-                            var value = parseInt(text)
-                            if (!isNaN(value) && value >= 1 && value <= 120) {
-                                StreamingPreferences.imageOutputFps = value
-                                text = String(value)
-                            }
-                            else {
-                                text = String(StreamingPreferences.imageOutputFps)
                             }
                         }
                     }

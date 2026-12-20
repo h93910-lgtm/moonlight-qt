@@ -1194,8 +1194,8 @@
         <translation>串流时启用图像输出</translation>
     </message>
     <message>
-        <source>Sends decoded game frames as JPEG images over TCP at the configured FPS, without affecting streaming performance. Takes effect on the next stream session.</source>
-        <translation>以 设定的 FPS 将解码后的游戏画面以 JPEG 图片形式通过 TCP 发送，不影响串流性能。下次串流会话生效。</translation>
+        <source>Sends decoded game frames as JPEG images over TCP at the framerate configured under &quot;Resolution and FPS&quot;, without affecting streaming performance. Takes effect on the next stream session.</source>
+        <translation>以「分辨率和 FPS」中设定的帧率将解码后的游戏画面以 JPEG 图片形式通过 TCP 发送，不影响串流性能。下次串流会话生效。</translation>
     </message>
     <message>
         <source>Allow access from local network (0.0.0.0)</source>
@@ -1381,5 +1381,13 @@
     <message>
         <source>Frames sent: %1</source>
         <translation>已发送帧数：%1</translation>
+    </message>
+    <message>
+        <source>Waiting for client...</source>
+        <translation>等待客户端连接...</translation>
+    </message>
+    <message>
+        <source>Streaming to client...</source>
+        <translation>正在向客户端传输画面...</translation>
     </message></context>
 </TS>

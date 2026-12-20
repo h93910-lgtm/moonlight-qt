@@ -1780,7 +1780,7 @@ void Session::execInternal()
         ImageOutputManager::get().start(m_Preferences->imageOutputPort,
                                         m_Preferences->imageOutputAllowLan,
                                         m_Preferences->bitrateKbps,
-                                        m_Preferences->imageOutputFps,
+                                        (int)m_Preferences->fps,
                                         m_Preferences->imageOutputHideVideo);
     }
 
