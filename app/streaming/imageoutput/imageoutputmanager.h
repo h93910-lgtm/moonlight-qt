@@ -111,6 +111,7 @@ private:
     int m_Fps;
     std::atomic<bool> m_ClientConnected;
     std::atomic<qulonglong> m_FramesSent;
+    std::atomic<bool> m_FirstFrameLogged;
     QThread* m_Thread;
     ImageOutputWorker* m_Worker;
 };

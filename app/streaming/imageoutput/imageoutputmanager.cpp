@@ -224,6 +224,10 @@ void ImageOutputWorker::onCaptureTick()
     }
     m_Client->flush();
     m_Manager->noteFrameSent();
+
+    if (m_Manager->m_FramesSent == 1) {
+        qDebug() << "ImageOutput: first frame sent to client" << m_JpegBuffer.size() << "bytes";
+    }
 }
 
 ImageOutputManager& ImageOutputManager::get()
@@ -239,6 +243,7 @@ ImageOutputManager::ImageOutputManager()
     , m_Fps(IMAGE_OUTPUT_DEFAULT_FPS)
     , m_ClientConnected(false)
     , m_FramesSent(0)
+    , m_FirstFrameLogged(false)
     , m_Thread(nullptr)
     , m_Worker(nullptr)
 {
@@ -269,6 +274,7 @@ void ImageOutputManager::start(int port, bool allowLan, int bitrateKbps, int fps
     m_HideVideo = hideVideo;
     m_ClientConnected = false;
     m_FramesSent = 0;
+    m_FirstFrameLogged = false;
 
     m_Running = true;
     m_PendingFrame = av_frame_alloc();
@@ -317,6 +323,7 @@ void ImageOutputManager::stop()
 
     m_ClientConnected = false;
     m_FramesSent = 0;
+    m_FirstFrameLogged = false;
 
     emit runningChanged();
     emit hideVideoChanged();
@@ -336,6 +343,10 @@ void ImageOutputManager::submitFrame(AVFrame* frame)
         av_frame_ref(m_PendingFrame, frame);
     }
     m_FrameMutex.unlock();
+
+    if (!m_FirstFrameLogged.exchange(true)) {
+        qDebug() << "ImageOutput: first decoded frame received by manager";
+    }
 }
 
 bool ImageOutputManager::isHideVideoEnabled() const

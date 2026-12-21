@@ -409,6 +409,15 @@ void Pacer::dropFrameForEnqueue(QQueue<AVFrame*>& queue)
 
 void Pacer::submitFrame(AVFrame* frame)
 {
+    // In headless image output mode we skip all on-screen rendering, so there is
+    // no reason to pace or queue frames. Hand the frame straight to the render
+    // path from the decode thread instead of relying on the vsync/render threads,
+    // which may never tick for a hidden window.
+    if (ImageOutputManager::get().isHideVideoEnabled()) {
+        renderFrame(frame);
+        return;
+    }
+
     // Make sure initialize() has been called
     SDL_assert(m_MaxVideoFps != 0);
 
