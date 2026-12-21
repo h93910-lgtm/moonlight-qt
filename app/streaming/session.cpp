@@ -1990,6 +1990,40 @@ void Session::execInternal()
     // at a low rate so QML timers and window visibility updates keep working.
     Uint32 lastQtPumpMs = SDL_GetTicks();
 
+    // Headless mode: the streaming window is created hidden, so SDL never sends
+    // SDL_WINDOWEVENT_SHOWN and the window-event handler in the main loop below
+    // never creates the video decoder. Without a decoder, video frames pile up
+    // in the depacketizer queue (and eventually overflow) and never reach the
+    // Pacer/ImageOutputManager. Create the decoder directly here instead.
+    if (m_Preferences->imageOutputEnabled && m_Preferences->imageOutputHideVideo && m_VideoDecoder == nullptr) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "Headless mode: creating video decoder without window show event");
+
+        int displayHz = StreamUtils::getDisplayRefreshRate(m_Window);
+        bool enableVsync = m_Preferences->enableVsync;
+        if (displayHz + 5 < m_StreamConfig.fps) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                        "Disabling V-sync because refresh rate limit exceeded");
+            enableVsync = false;
+        }
+
+        if (!chooseDecoder(m_Preferences->videoDecoderSelection,
+                           m_Window, m_ActiveVideoFormat, m_ActiveVideoWidth,
+                           m_ActiveVideoHeight, m_ActiveVideoFrameRate,
+                           enableVsync,
+                           enableVsync && m_Preferences->framePacing,
+                           false,
+                           s_ActiveSession->m_VideoDecoder)) {
+            emit displayLaunchError(tr("Unable to initialize video decoder. Please check your streaming settings and try again."));
+            goto DispatchDeferredCleanup;
+        }
+
+        if (needsPostDecoderCreationCapture) {
+            m_InputHandler->setCaptureActive(true);
+            needsPostDecoderCreationCapture = false;
+        }
+    }
+
     SDL_Event event;
     for (;;) {
         if (SDL_GetTicks() - lastQtPumpMs >= 250) {

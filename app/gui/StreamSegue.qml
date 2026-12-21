@@ -4,6 +4,7 @@ import QtQuick.Window 2.2
 
 import SdlGamepadKeyNavigation 1.0
 import Session 1.0
+import StreamingPreferences 1.0
 
 Item {
     property Session session
@@ -12,6 +13,9 @@ Item {
                                            qsTr("Starting %1...").arg(appName)
     property bool isResume : false
     property bool quitAfter : false
+    property bool windowMovedOffscreen : false
+    property int savedWindowX : 0
+    property int savedWindowY : 0
 
     function stageStarting(stage)
     {
@@ -37,8 +41,29 @@ Item {
         stageLabel.visible = false
         hintText.visible = false
 
-        // Hide the window now that streaming has begun
-        window.visible = false
+        // Hide the window now that streaming has begun. In headless image output
+        // mode the window must stay visible (Qt hides nested overlay windows along
+        // with their parent), so move it off-screen instead.
+        if (StreamingPreferences.imageOutputEnabled && StreamingPreferences.imageOutputHideVideo) {
+            savedWindowX = window.x
+            savedWindowY = window.y
+            window.x = -window.width - 100
+            window.y = -window.height - 100
+            windowMovedOffscreen = true
+        }
+        else {
+            window.visible = false
+        }
+    }
+
+    function restoreWindow()
+    {
+        window.visible = true
+        if (windowMovedOffscreen) {
+            window.x = savedWindowX
+            window.y = savedWindowY
+            windowMovedOffscreen = false
+        }
     }
 
     function displayLaunchError(text)
@@ -67,7 +92,7 @@ Item {
         stackView.replace(stackView.currentItem, component.createObject(stackView, {"appName": appName}), StackView.Immediate)
 
         // Show the Qt window again to show quit segue
-        window.visible = true
+        restoreWindow()
     }
 
     function sessionFinished(portTestResult)
@@ -94,7 +119,7 @@ Item {
             stackView.pop()
 
             // Show the Qt window again after streaming
-            window.visible = true
+            restoreWindow()
 
             // Display any launch errors. We do this after
             // the Qt UI is visible again to prevent losing

@@ -527,8 +527,10 @@ ApplicationWindow {
         }
     }
 
-    // Headless status window: a separate top-level window (StreamSegue only
-    // hides the main ApplicationWindow). It shows TCP image output transfer
+    // Headless status window: an overlay window of the main ApplicationWindow.
+    // Qt hides overlays together with their parent, so in headless mode
+    // StreamSegue moves the main window off-screen instead of hiding it.
+    // It shows TCP image output transfer
     // info while the main video is not rendered, styled after the
     // "starting/connecting" screen (spinner + large status text).
     Window {
@@ -537,6 +539,15 @@ ApplicationWindow {
         height: 300
         color: "#1c1b22"
         title: qsTr("Moonlight - Image Output")
+
+        Component.onCompleted: {
+            // Center on the screen (best effort; overlay windows have no Screen
+            // binding guarantees while their parent is off-screen).
+            if (Screen.width > width && Screen.height > height) {
+                x = (Screen.width - width) / 2
+                y = (Screen.height - height) / 2
+            }
+        }
 
         // Poll the state and toggle visibility explicitly instead of using a
         // visible binding, so the window reliably appears even while the main
